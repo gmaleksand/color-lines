@@ -33,10 +33,10 @@ TUNED_WEIGHTS = np.array([
 
 
 @njit(cache=True)
-def components(b):
-    labels = np.full(81, -1, np.int16)
-    sizes = np.zeros(81, np.int16)
-    queue = np.empty(81, np.int16)
+def components_into(b, labels, sizes, queue, access):
+    for p in range(81):
+        labels[p] = -1
+        access[p] = np.uint64(0)
     nc = 0
     for p in range(81):
         if b[p] != 0 or labels[p] >= 0:
@@ -55,13 +55,22 @@ def components(b):
                     tail += 1
         sizes[nc] = tail
         nc += 1
-    access = np.zeros(81, np.uint64)
     for p in range(81):
         if b[p] != 0:
             for j in range(4):
                 v = NEIGHBORS[p, j]
                 if v >= 0 and labels[v] >= 0:
                     access[p] |= np.uint64(1) << np.uint64(labels[v])
+    return nc
+
+
+@njit(cache=True)
+def components(b):
+    labels = np.empty(81, np.int16)
+    sizes = np.zeros(81, np.int16)
+    queue = np.empty(81, np.int16)
+    access = np.empty(81, np.uint64)
+    nc = components_into(b, labels, sizes, queue, access)
     return labels, sizes, access, nc
 
 
@@ -221,7 +230,6 @@ def candidates(b, preview, weights, k):
     top_scores = np.full(k, -1e30)
     sources = np.full(k, -1, np.int16)
     dests = np.full(k, -1, np.int16)
-    scratch = np.zeros(8, np.int16)
     affected = np.zeros(len(WINDOWS), np.bool_)
     for src in range(81):
         color = b[src]
