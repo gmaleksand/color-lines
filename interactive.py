@@ -5,7 +5,7 @@ import pygame
 from pygame.locals import QUIT, KEYDOWN
 
 from env import EnvNext3    # the game itself
-import policy_slow
+import policy_slow_pruned
 
 CELL = 90
 PANEL_W = 150
@@ -38,7 +38,7 @@ class Game:
         self.seed = int(seed)
         self.env = EnvNext3()
         self.env.reset(seed=self.seed)
-        self.policy = policy_slow.Policy()
+        self.policy = policy_slow_pruned.Policy(k=96, m=6)
         self.step = 0
         self._overlay = None
 
